@@ -108,6 +108,10 @@ Bible display tip: in `/settings-admin` → Bible → *Church name & logo*, tick
 
 `/bible-preview` (open on the LAN like `/bible`, no PIN) mirrors what you are building in `/bible-admin` – the current draft and the slide you select – with a "Preview · not on screen" badge. Nothing reaches `/bible` until you press **Send to screen**.
 
+## AM / PM services
+
+Two services on the same date are kept apart. **Bible Admin:** the *Service* AM/PM switch next to the service date shows and edits that service's prepared lists (it starts on AM before noon, otherwise PM); the edit dialog on an item can move it to the other service. **Register Admin:** the same switch sits next to the date, so an AM and a PM record can both exist for one date. History shows a Service column, and "7 days earlier" compares the same time (a PM service with last week's PM). Records and prepared items saved before this update count as AM.
+
 ## Playout webhook
 
 Lets another app on the LAN (e.g. the church playout app) change `/bible`. `/settings-admin` → **Playout** → *Turn on & create token* (the token is shown once; making a new one invalidates the old). Then:
@@ -118,7 +122,7 @@ curl -X POST http://<nuc-ip>:8091/api/hooks/bible \
   -d '{"action":"hymn","songbook":"Baptist Hymnal","title":"Amazing Grace","page":"112"}'
 ```
 
-Actions: `next`, `prev`, `clear`, `goto` (`"index": 0`), and `hymn`. Send `{"action":"clear","only_if":"hymn"}` when a song ends: it returns to idle only if the song the webhook put up is still showing (otherwise the reply has `"cleared": false` and the screen is untouched, e.g. when scripture was put up since). `hymn` looks the song up in the imported songbook (songbook name is case-insensitive) and puts the slide straight on screen; it does not need to be in the prepared list. A page shared by several songs needs the title too (otherwise the reply is `409` with the matches). A song that isn't in any songbook is still shown from the title/page/songbook you send. With logging on (default), each song is added once to today's Hymns list, marked **Played**; if it was already prepared it is just marked played. The token is stored hashed and is not part of backups.
+Actions: `next`, `prev`, `clear`, `goto` (`"index": 0`), and `hymn`. Send `{"action":"clear","only_if":"hymn"}` when a song ends: it returns to idle only if the song the webhook put up is still showing (otherwise the reply has `"cleared": false` and the screen is untouched, e.g. when scripture was put up since). `hymn` looks the song up in the imported songbook (songbook name is case-insensitive) and puts the slide straight on screen; it does not need to be in the prepared list. A page shared by several songs needs the title too (otherwise the reply is `409` with the matches). A song that isn't in any songbook is still shown from the title/page/songbook you send. With logging on (default), each song is added once to today's Hymns list for the current service (AM before noon on the server, otherwise PM; send `"service":"AM"` or `"PM"` to choose), marked **Played**; if it was already prepared it is just marked played. The token is stored hashed and is not part of backups.
 
 ## Operating during a service
 

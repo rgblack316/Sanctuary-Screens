@@ -47,6 +47,8 @@ export function errMsg(e, fallback = "Something went wrong.") {
 }
 
 export const todayLocal = () => new Date().toLocaleDateString("en-CA");
+// Which service it probably is right now: before noon = AM.
+export const nowServiceTime = () => (new Date().getHours() < 12 ? "AM" : "PM");
 
 export const formatDate = (iso) =>
   iso

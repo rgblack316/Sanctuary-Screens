@@ -11,7 +11,7 @@ import { DeleteServiceDialog } from "@/components/register/DeleteServiceDialog";
 
 function RegisterConsole() {
   const { data: live, status } = useLiveChannel("register");
-  const [history, setHistory] = useState({ services: [], active_service_date: null });
+  const [history, setHistory] = useState({ services: [], active_service_date: null, active_service_time: "AM" });
   const [editing, setEditing] = useState(null);
   const [markedDates, setMarkedDates] = useState([]);
   const [toDelete, setToDelete] = useState(null);
@@ -31,9 +31,9 @@ function RegisterConsole() {
 
   useEffect(() => { load(); }, [load, live]);
 
-  const makeActive = async (service_date) => {
+  const makeActive = async (service_date, service_time) => {
     try {
-      await registerApi.post("/register/active", { service_date });
+      await registerApi.post("/register/active", { service_date, service_time });
       toast.success("Display switched");
     } catch (e) {
       toast.error(errMsg(e));
@@ -42,7 +42,7 @@ function RegisterConsole() {
 
   const removeService = async () => {
     try {
-      await registerApi.delete(`/register/services/${toDelete.service_date}`);
+      await registerApi.delete(`/register/services/${toDelete.service_date}`, { params: { service_time: toDelete.service_time } });
       toast.success("Service record deleted");
       load();
     } catch (e) {
@@ -65,6 +65,7 @@ function RegisterConsole() {
       <ServiceHistory
         services={history.services}
         activeDate={live?.current?.service_date}
+        activeTime={live?.current?.service_time}
         onEdit={setEditing}
         onActivate={makeActive}
         onDelete={setToDelete}

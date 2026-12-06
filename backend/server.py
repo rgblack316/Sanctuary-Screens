@@ -225,7 +225,14 @@ if CORS_ORIGINS:
 # ---------- startup: indexes, migrations, PIN, seed ----------
 
 async def ensure_indexes():
-    await db.register_services.create_index("service_date", unique=True)
+    # One record per date AND service time (AM/PM). Older installs had a unique index on the date alone.
+    try:
+        await db.register_services.drop_index("service_date_1")
+    except Exception:
+        pass
+    await db.register_services.update_many({"service_time": {"$exists": False}}, {"$set": {"service_time": "AM"}})
+    await db.register_services.update_many({"comparison_service_time": {"$exists": False}}, {"$set": {"comparison_service_time": "AM"}})
+    await db.register_services.create_index([("service_date", 1), ("service_time", 1)], unique=True)
     await db.bible_verses.create_index([("translation_code", 1), ("book_normalized", 1), ("chapter", 1), ("verse", 1)])
     await db.bible_verses.create_index([("translation_code", 1), ("reference_key", 1)])
     await db.bible_translations.create_index("translation_code", unique=True)

@@ -372,8 +372,17 @@ async def switch_translation(body: SwitchIn):
 
 # ---------- prepared list ----------
 
+ServiceTime = Literal["AM", "PM"]
+
+
+def time_q(service_time: str) -> dict:
+    """Items saved before AM/PM existed have no service_time; they count as AM."""
+    return {"service_time": "PM"} if service_time == "PM" else {"service_time": {"$ne": "PM"}}
+
+
 class PreparedIn(BaseModel):
     service_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    service_time: ServiceTime = "AM"
     title_or_note: str = Field("", max_length=120)
     reference: str = Field(..., min_length=1, max_length=200)
     translation_code: Optional[str] = None
@@ -395,14 +404,14 @@ async def list_prepared_dates():
 
 
 @router.get("/prepared", dependencies=[BIBLE_AUTH])
-async def list_prepared(service_date: str):
-    docs = await db.bible_prepared.find({"service_date": service_date}).sort("sort_order", 1).to_list(None)
+async def list_prepared(service_date: str, service_time: ServiceTime = "AM"):
+    docs = await db.bible_prepared.find({"service_date": service_date, **time_q(service_time)}).sort("sort_order", 1).to_list(None)
     return {"items": [PreparedItem.from_mongo(d).model_dump() for d in docs]}
 
 
 @router.post("/prepared", dependencies=[BIBLE_AUTH])
 async def create_prepared(body: PreparedIn):
-    last = await db.bible_prepared.find_one({"service_date": body.service_date}, sort=[("sort_order", -1)])
+    last = await db.bible_prepared.find_one({"service_date": body.service_date, **time_q(body.service_time)}, sort=[("sort_order", -1)])
     item = PreparedItem(**body.model_dump(), sort_order=(last["sort_order"] + 1) if last else 0)
     res = await db.bible_prepared.insert_one(item.to_mongo())
     item.id = str(res.inserted_id)
@@ -434,9 +443,10 @@ async def move_prepared(item_id: str, body: MoveIn):
     # Each list (scripture / hymns / custom) is ordered on its own: swap only with a neighbour of the same kind.
     same_kind = {"$or": [{"kind": "scripture"}, {"kind": {"$exists": False}}]} if item.kind == "scripture" else {"kind": item.kind}
     other = await db.bible_prepared.find_one(
-        {"service_date": item.service_date, "sort_order": {"$lt" if up else "$gt": item.sort_order}, **same_kind},
+        {"$and": [{"service_date": item.service_date}, time_q(item.service_time), same_kind,
+                  {"sort_order": {"$lt" if up else "$gt": item.sort_order}}]},
         sort=[("sort_order", -1 if up else 1)])
     if other:
         await db.bible_prepared.update_one({"_id": oid(item.id)}, {"$set": {"sort_order": other["sort_order"]}})
         await db.bible_prepared.update_one({"_id": other["_id"]}, {"$set": {"sort_order": item.sort_order}})
-    return await list_prepared(item.service_date)
+    return await list_prepared(item.service_date, item.service_time)

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { bibleApi, errMsg } from "@/lib/api";
+import { ServiceTimeToggle } from "@/components/ServiceTimeToggle";
 import { TranslationSelect } from "@/components/bible/TranslationSelect";
 
 const ScriptureFields = ({ form, set, translations }) => (
@@ -49,6 +50,7 @@ export const PreparedDialog = ({ item, translations, defaultCode, onClose, onSav
   const [name, setName] = useState(item.name || "");
   const [form, setForm] = useState({
     service_date: item.service_date,
+    service_time: item.service_time || "AM",
     title_or_note: item.title_or_note || "",
     reference: item.reference || "",
     translation_code: item.translation_code || defaultCode,
@@ -100,6 +102,12 @@ export const PreparedDialog = ({ item, translations, defaultCode, onClose, onSav
           </TabsList>
         </Tabs>
         <div className="space-y-3">
+          {item.service_date && (
+            <div className="flex items-center gap-3 text-sm text-slate-300">
+              <span>{item.service_date}</span>
+              <ServiceTimeToggle value={form.service_time} onChange={set("service_time")} testid="prepared-dialog-time" />
+            </div>
+          )}
           {custom ? <CustomFields form={form} set={set} /> : <ScriptureFields form={form} set={set} translations={translations} />}
         </div>
         <DialogFooter>
