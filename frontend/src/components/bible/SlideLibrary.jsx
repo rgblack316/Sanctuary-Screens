@@ -12,7 +12,7 @@ import { PreparedDialog } from "@/components/bible/PreparedDialog";
 
 const PAGE = 25;
 
-export const SlideLibrary = ({ translations, defaultCode, onLoad, date, tick, onPrepared }) => {
+export const SlideLibrary = ({ translations, defaultCode, onLoad, date, time, tick, onPrepared }) => {
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [counts, setCounts] = useState({ scripture: 0, hymn: 0, custom: 0 });
@@ -42,7 +42,7 @@ export const SlideLibrary = ({ translations, defaultCode, onLoad, date, tick, on
 
   useEffect(() => { fetchPage(0); }, [fetchPage, tick]);
 
-  const saveEdit = async ({ service_date, title_or_note, library_id, ...body }) => {
+  const saveEdit = async ({ service_date, service_time, title_or_note, library_id, ...body }) => {
     const { data } = await bibleApi.put(`/bible/library/${editing.id}`, body);
     toast.success(data.prepared_updated ? `Saved · updated ${data.prepared_updated} prepared item(s)` : "Library slide saved");
     onPrepared();
@@ -63,8 +63,8 @@ export const SlideLibrary = ({ translations, defaultCode, onLoad, date, tick, on
 
   const addToService = async ({ id, name, created_at, exact, ...rest }) => {
     try {
-      await bibleApi.post("/bible/prepared", { ...rest, title_or_note: name, service_date: date, library_id: id });
-      toast.success(`${name} added to ${date}`);
+      await bibleApi.post("/bible/prepared", { ...rest, title_or_note: name, service_date: date, service_time: time, library_id: id });
+      toast.success(`${name} added to ${date} ${time}`);
       onPrepared();
     } catch (e) {
       toast.error(errMsg(e));
@@ -127,7 +127,7 @@ export const SlideLibrary = ({ translations, defaultCode, onLoad, date, tick, on
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => use(it, false)} data-testid={`library-preview-${i}`}>Preview</Button>
               <Button size="sm" onClick={() => use(it, true)} data-testid={`library-golive-${i}`}><MonitorUp size={14} /> Go live</Button>
-              <Button size="sm" variant="outline" onClick={() => addToService(it)} data-testid={`library-add-service-${i}`}><CalendarPlus size={14} /> Add to {date}</Button>
+              <Button size="sm" variant="outline" onClick={() => addToService(it)} data-testid={`library-add-service-${i}`}><CalendarPlus size={14} /> Add to {date} {time}</Button>
             </div>
           </li>
         ))}

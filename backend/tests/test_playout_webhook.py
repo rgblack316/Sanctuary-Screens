@@ -35,7 +35,7 @@ def test_hymn_builds_slide_and_logs_once(client):
     h = auth(client)
     client.post("/api/bible/songs/import", headers=h, files={"file": ("s.csv", CSV, "text/csv")}, data={"replace": "true"})
     tok = _token(client)
-    r = _hook(client, tok, action="hymn", songbook="baptist hymnal", title="amazing grace", page="112")
+    r = _hook(client, tok, action="hymn", songbook="baptist hymnal", title="amazing grace", page="112", service="AM")
     assert r.status_code == 200, r.text
     assert r.json()["song"]["title"] == "Amazing Grace" and r.json()["logged"] is True
     live = client.get("/api/bible/display").json()
@@ -44,7 +44,7 @@ def test_hymn_builds_slide_and_logs_once(client):
     today = datetime.now().strftime("%Y-%m-%d")
     items = client.get(f"/api/bible/prepared?service_date={today}", headers=h).json()["items"]
     assert [(i["reference"], i["kind"], i["played"]) for i in items] == [("Amazing Grace", "hymn", True)]
-    again = _hook(client, tok, action="hymn", title="Amazing Grace", page="112").json()
+    again = _hook(client, tok, action="hymn", title="Amazing Grace", page="112", service="AM").json()
     assert again["logged"] is False
     assert len(client.get(f"/api/bible/prepared?service_date={today}", headers=h).json()["items"]) == 1
 
@@ -67,7 +67,7 @@ def test_logging_can_be_turned_off_and_navigation(client):
     client.put("/api/hooks/config", json={"log_played": False}, headers=h)
     today = datetime.now().strftime("%Y-%m-%d")
     before = len(client.get(f"/api/bible/prepared?service_date={today}", headers=auth(client)).json()["items"])
-    assert _hook(client, tok, action="hymn", title="Brand New Song").json()["logged"] is False
+    assert _hook(client, tok, action="hymn", title="Brand New Song", service="AM").json()["logged"] is False
     assert len(client.get(f"/api/bible/prepared?service_date={today}", headers=auth(client)).json()["items"]) == before
     client.post("/api/bible/publish", headers=auth(client), json={
         "normalized_reference": "Test", "source_type": "custom",

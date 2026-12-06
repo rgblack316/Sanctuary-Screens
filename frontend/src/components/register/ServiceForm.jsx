@@ -4,7 +4,8 @@ import { Loader2, Send } from "lucide-react";
 import { Panel } from "@/components/AdminShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { errMsg, registerApi, todayLocal } from "@/lib/api";
+import { errMsg, nowServiceTime, registerApi, todayLocal } from "@/lib/api";
+import { ServiceTimeToggle } from "@/components/ServiceTimeToggle";
 import { CompareSelector, minusSeven } from "@/components/register/CompareSelector";
 import { DatePicker } from "@/components/DatePicker";
 
@@ -29,6 +30,7 @@ const Quick = ({ items, onAdd, prefix, testid }) => (
 
 export const ServiceForm = ({ services, markedDates, live, editing, onSaved }) => {
   const [date, setDate] = useState(todayLocal());
+  const [time, setTime] = useState(nowServiceTime());
   const [label, setLabel] = useState("Sunday Service");
   const [attendance, setAttendance] = useState("");
   const [offering, setOffering] = useState("");
@@ -36,32 +38,32 @@ export const ServiceForm = ({ services, markedDates, live, editing, onSaved }) =
   const [compareMode, setCompareMode] = useState("auto");
   const [compareDate, setCompareDate] = useState("");
 
-  const existing = useMemo(() => services.find((s) => s.service_date === date), [services, date]);
+  const existing = useMemo(() => services.find((s) => s.service_date === date && s.service_time === time), [services, date, time]);
 
   const fill = (s) => {
     setLabel(s.service_label || "");
     setAttendance(s.attendance == null ? "" : String(s.attendance));
     setOffering(s.offering == null ? "" : Number(s.offering).toFixed(2));
     setCompareMode(s.comparison_overridden ? "custom" : "auto");
-    setCompareDate(s.comparison_overridden ? s.comparison_service_date : "");
+    setCompareDate(s.comparison_overridden ? `${s.comparison_service_date}|${s.comparison_service_time || "AM"}` : "");
   };
 
-  useEffect(() => { if (editing) { setDate(editing.service_date); fill(editing); } }, [editing]);
+  useEffect(() => { if (editing) { setDate(editing.service_date); setTime(editing.service_time || "AM"); fill(editing); } }, [editing]);
   useEffect(() => {
     if (existing) fill(existing);
     else { setCompareMode("auto"); setCompareDate(""); }
-  }, [existing?.service_date]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [existing?.service_date, existing?.service_time]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const attOk = INT_RE.test(attendance);
   const offOk = MONEY_RE.test(offering);
-  const compareOk = compareMode === "auto" || (compareDate && compareDate < date);
+  const compareOk = compareMode === "auto" || (compareDate && compareDate < `${date}|${time}`);
   const valid = date && attOk && offOk && compareOk;
-  const effectiveCompare = compareMode === "custom" ? compareDate : minusSeven(date);
+  const effectiveCompare = compareMode === "custom" ? compareDate : `${minusSeven(date)}|${time}`;
 
   const cur = live?.current;
-  const isLive = cur && cur.service_date === date && String(cur.attendance ?? "") === attendance &&
+  const isLive = cur && cur.service_date === date && (cur.service_time || "AM") === time && String(cur.attendance ?? "") === attendance &&
     (cur.offering == null ? "" : Number(cur.offering).toFixed(2)) === (offering === "" ? "" : Number(offering).toFixed(2)) &&
-    (cur.service_label || "") === label.trim() && live.comparison_service_date === effectiveCompare;
+    (cur.service_label || "") === label.trim() && `${live.comparison_service_date}|${live.comparison_service_time || "AM"}` === effectiveCompare;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -69,10 +71,12 @@ export const ServiceForm = ({ services, markedDates, live, editing, onSaved }) =
     setBusy(true);
     try {
       await registerApi.put(`/register/services/${date}`, {
+        service_time: time,
         service_label: label,
         attendance: attendance === "" ? null : parseInt(attendance, 10),
         offering: offering === "" ? null : parseFloat(offering),
-        comparison_service_date: compareMode === "custom" ? compareDate : null,
+        comparison_service_date: compareMode === "custom" ? compareDate.split("|")[0] : null,
+        comparison_service_time: compareMode === "custom" ? compareDate.split("|")[1] : null,
         make_active: true,
       });
       toast.success("Published to /register");
@@ -101,14 +105,17 @@ export const ServiceForm = ({ services, markedDates, live, editing, onSaved }) =
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="block">
             <span className="label-caps">Service date</span>
-            <DatePicker value={date} onChange={setDate} testid="service-date" markedDates={markedDates} markLabel="Has a saved service" />
+            <div className="mt-2 flex items-center gap-3">
+              <div className="min-w-0 flex-1"><DatePicker value={date} onChange={setDate} testid="service-date" markedDates={markedDates} markLabel="Has a saved service" /></div>
+              <ServiceTimeToggle value={time} onChange={setTime} testid="service-time" />
+            </div>
           </div>
           <label className="block">
             <span className="label-caps">Label</span>
             <Input value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} data-testid="service-label-input" className="mt-2 h-11 bg-[#0B0E14]" />
           </label>
         </div>
-        <CompareSelector date={date} services={services} mode={compareMode} setMode={setCompareMode} compareDate={compareDate} setCompareDate={setCompareDate} />
+        <CompareSelector date={date} time={time} services={services} mode={compareMode} setMode={setCompareMode} compareDate={compareDate} setCompareDate={setCompareDate} />
         <div className="grid gap-6 sm:grid-cols-2">
           <div>
             <span className="label-caps">Attendance</span>
@@ -137,7 +144,7 @@ export const ServiceForm = ({ services, markedDates, live, editing, onSaved }) =
           <Button type="submit" disabled={!valid || busy} data-testid="publish-register-btn" className="h-12 px-6 font-semibold">
             {busy ? <Loader2 className="animate-spin" size={16} /> : <Send size={16} />} Publish to display
           </Button>
-          {existing && <span className="text-xs text-slate-500" data-testid="existing-record-note">Updating the existing record for this date.</span>}
+          {existing && <span className="text-xs text-slate-500" data-testid="existing-record-note">Updating the existing {time} record for this date.</span>}
         </div>
       </form>
     </Panel>

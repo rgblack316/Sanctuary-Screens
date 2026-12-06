@@ -4,7 +4,7 @@ POST /api/hooks/bible   (Authorization: Bearer <token>  or  X-Webhook-Token: <to
   {"action": "next" | "prev" | "clear"}
   {"action": "goto", "index": 0}
   {"action": "clear", "only_if": "hymn"}   # back to idle only if the song sent by this webhook is still showing
-  {"action": "hymn", "songbook": "Baptist Hymnal", "title": "Amazing Grace", "page": "112"}
+  {"action": "hymn", "songbook": "Baptist Hymnal", "title": "Amazing Grace", "page": "112", "service": "AM"}
 
 The token is generated in /settings-admin and only its hash is stored.
 """
@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 import bible_routes
+from bible_routes import ServiceTime, time_q
 from core import SETTINGS_AUTH, db, now_iso
 from models import PreparedItem
 from songs_routes import _page_sort, _public, key
@@ -93,6 +94,7 @@ class HookIn(BaseModel):
     title: str = Field("", max_length=160)
     page: str = Field("", max_length=12)
     only_if: Optional[Literal["hymn"]] = None
+    service: Optional[ServiceTime] = None   # AM or PM; if left out, before noon on the server = AM
 
 
 async def _find_song(body: HookIn) -> list:
@@ -113,16 +115,16 @@ async def _find_song(body: HookIn) -> list:
     return docs
 
 
-async def _log_played(title: str, text: str) -> bool:
-    """Record the song on today's Hymns list (once per service) and mark it played."""
+async def _log_played(title: str, text: str, service_time: str) -> bool:
+    """Record the song on today's Hymns list for this AM/PM service (once) and mark it played."""
     today = datetime.now().strftime("%Y-%m-%d")
-    existing = await db.bible_prepared.find_one({"service_date": today, "kind": "hymn", "reference": title})
+    existing = await db.bible_prepared.find_one({"service_date": today, **time_q(service_time), "kind": "hymn", "reference": title})
     if existing:
         if not existing.get("played"):
             await db.bible_prepared.update_one({"_id": existing["_id"]}, {"$set": {"played": True, "played_at": now_iso()}})
         return False
-    last = await db.bible_prepared.find_one({"service_date": today}, sort=[("sort_order", -1)])
-    item = PreparedItem(service_date=today, reference=title, kind="hymn", preloaded_text_optional=text,
+    last = await db.bible_prepared.find_one({"service_date": today, **time_q(service_time)}, sort=[("sort_order", -1)])
+    item = PreparedItem(service_date=today, service_time=service_time, reference=title, kind="hymn", preloaded_text_optional=text,
                         sort_order=(last["sort_order"] + 1) if last else 0, played=True, played_at=now_iso())
     await db.bible_prepared.insert_one(item.to_mongo())
     return True
@@ -147,9 +149,10 @@ async def _show_hymn(body: HookIn) -> dict:
         reference_input=HOOK_HYMN, normalized_reference=title, source_type="custom",
         verses=[bible_routes.SlideIn(reference_label=title, verse_text=text)]))
     logged = False
+    service_time = body.service or ("AM" if datetime.now().hour < 12 else "PM")
     if (await _config()).get("log_played", True):
-        logged = await _log_played(title, text)
-    return {"state": state, "song": _public(song) if song else None, "logged": logged}
+        logged = await _log_played(title, text, service_time)
+    return {"state": state, "song": _public(song) if song else None, "logged": logged, "service": service_time}
 
 
 @router.post("/bible", dependencies=[Depends(require_token)])

@@ -68,8 +68,8 @@ export function draftFromPrepared(item, defaultCode) {
   return item.reference_only ? referenceOnlyDraft(item.reference, code) : lookupDraft(item.reference, code, !!item.combined, item.verse_numbers !== false);
 }
 
-export function preparedFromDraft(draft, service_date) {
-  const base = { service_date, title_or_note: "", translation_code: draft.translation_code, preloaded_text_optional: "", kind: "scripture", reference_only: false, combined: false, verse_numbers: true };
+export function preparedFromDraft(draft, service_date, service_time = "AM") {
+  const base = { service_date, service_time, title_or_note: "", translation_code: draft.translation_code, preloaded_text_optional: "", kind: "scripture", reference_only: false, combined: false, verse_numbers: true };
   if (draft.source_type === "custom") return { ...base, kind: draft.hymn ? "hymn" : "custom", translation_code: null, reference: draft.normalized_reference, preloaded_text_optional: draft.verses.map((v) => v.verse_text).filter(Boolean).join("\n---\n") };
   if (draft.source_type === "manual") return { ...base, translation_code: null, reference: draft.normalized_reference, preloaded_text_optional: draft.verses.map((v) => v.verse_text).join("\n\n") };
   return { ...base, reference: draft.normalized_reference, reference_only: draft.source_type === "reference_only", combined: draft.source_type === "local_lookup" && !!draft.combined, verse_numbers: draft.verse_numbers !== false };

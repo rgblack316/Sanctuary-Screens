@@ -23,10 +23,12 @@ class BaseDocument(BaseModel):
 
 class Service(BaseDocument):
     service_date: str
+    service_time: str = "AM"
     service_label: str = ""
     attendance: Optional[int] = None
     offering: Optional[float] = None
     comparison_service_date: str
+    comparison_service_time: str = "AM"
     comparison_overridden: bool = False
     updated_at: str
 
@@ -66,6 +68,7 @@ class Passage(BaseDocument):
 
 class PreparedItem(BaseDocument):
     service_date: str
+    service_time: str = "AM"
     title_or_note: str = ""
     reference: str
     translation_code: Optional[str] = None

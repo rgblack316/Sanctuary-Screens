@@ -19,7 +19,7 @@ export const RegisterMirror = ({ live }) => {
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-slate-400" data-testid="mirror-service">
-            <span className="font-semibold text-slate-200">{cur.service_label || "Service"}</span> · {formatDate(cur.service_date)}
+            <span className="font-semibold text-slate-200">{cur.service_label || "Service"}</span> · {formatDate(cur.service_date)} · {cur.service_time || "AM"}
           </p>
           <div className="grid grid-cols-2 gap-3">
             <Cell label="Attendance" value={formatCount(cur.attendance)} accent />
@@ -28,7 +28,7 @@ export const RegisterMirror = ({ live }) => {
             <Cell label="Prev. offering" value={formatMoney(prev?.offering, c)} />
           </div>
           <p className="text-xs text-slate-500" data-testid="mirror-comparison-date">
-            {live.comparison_overridden ? "Compared with" : "Previous week ="} {formatDate(live.comparison_service_date)}{live.comparison_overridden && " (chosen date)"}{!prev && " (no record – shows N/A)"}
+            {live.comparison_overridden ? "Compared with" : "Previous week ="} {formatDate(live.comparison_service_date)} {live.comparison_service_time || "AM"}{live.comparison_overridden && " (chosen date)"}{!prev && " (no record – shows N/A)"}
           </p>
         </div>
       )}

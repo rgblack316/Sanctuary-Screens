@@ -17,7 +17,7 @@ import { LibrarySuggest } from "@/components/bible/LibrarySuggest";
 
 const KIND_LABEL = { manual: "manual", custom: "custom slide", reference_only: "reference only" };
 
-export const Composer = ({ translations, defaultCode, draft, setDraft, serviceDate, onPrepared, onLibrary, libraryTick, songbooksTick, previewIndex, onSelectSlide }) => {
+export const Composer = ({ translations, defaultCode, draft, setDraft, serviceDate, serviceTime, onPrepared, onLibrary, libraryTick, songbooksTick, previewIndex, onSelectSlide }) => {
   const [refOnly, setRefOnly] = useState(false);
   const [oneSlide, setOneSlide] = useState(false);
   const [verseNums, setVerseNums] = useState(true);
@@ -61,8 +61,8 @@ export const Composer = ({ translations, defaultCode, draft, setDraft, serviceDa
 
   const savePrepared = async () => {
     try {
-      await bibleApi.post("/bible/prepared", preparedFromDraft(draft, serviceDate));
-      toast.success(`Added to prepared list for ${serviceDate}`);
+      await bibleApi.post("/bible/prepared", preparedFromDraft(draft, serviceDate, serviceTime));
+      toast.success(`Added to prepared list for ${serviceDate} ${serviceTime}`);
       onPrepared();
     } catch (err) {
       toast.error(errMsg(err));
@@ -70,7 +70,7 @@ export const Composer = ({ translations, defaultCode, draft, setDraft, serviceDa
   };
 
   const saveLibrary = async () => {
-    const { service_date, title_or_note, ...item } = preparedFromDraft(draft, serviceDate);
+    const { service_date, service_time, title_or_note, ...item } = preparedFromDraft(draft, serviceDate, serviceTime);
     try {
       const name = libraryNameFor(draft);
       await bibleApi.post("/bible/library", { ...item, name });
@@ -93,14 +93,14 @@ export const Composer = ({ translations, defaultCode, draft, setDraft, serviceDa
   };
   const addLibraryItem = async ({ id, name, created_at, exact, ...rest }) => {
     try {
-      await bibleApi.post("/bible/prepared", { ...rest, title_or_note: name, service_date: serviceDate, library_id: id });
-      toast.success(`${name} added to ${serviceDate}`);
+      await bibleApi.post("/bible/prepared", { ...rest, title_or_note: name, service_date: serviceDate, service_time: serviceTime, library_id: id });
+      toast.success(`${name} added to ${serviceDate} ${serviceTime}`);
       onPrepared();
     } catch (err) {
       toast.error(errMsg(err));
     }
   };
-  const suggest = { onUse: useLibraryItem, onAdd: addLibraryItem, date: serviceDate };
+  const suggest = { onUse: useLibraryItem, onAdd: addLibraryItem, date: `${serviceDate} ${serviceTime}` };
 
   useEffect(() => {
     if (!draft) { setDupName(null); return undefined; }

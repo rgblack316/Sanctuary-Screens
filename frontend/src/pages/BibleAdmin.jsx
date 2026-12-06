@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { PinGate } from "@/components/live/PinGate";
 import { AdminShell } from "@/components/AdminShell";
 import { useLiveChannel } from "@/hooks/useLiveChannel";
-import { bibleApi, errMsg, todayLocal } from "@/lib/api";
+import { bibleApi, errMsg, nowServiceTime, todayLocal } from "@/lib/api";
 import { previewBody } from "@/lib/bible";
 import { LiveControl } from "@/components/bible/LiveControl";
 import { Composer } from "@/components/bible/Composer";
@@ -18,6 +18,7 @@ function BibleConsole() {
   const [defaultCode, setDefaultCode] = useState(null);
   const [draft, setDraft] = useState(null);
   const [date, setDate] = useState(todayLocal());
+  const [time, setTime] = useState(nowServiceTime());
   const [preparedTick, setPreparedTick] = useState(0);
   const [libraryTick, setLibraryTick] = useState(0);
   const [songbooksTick, setSongbooksTick] = useState(0);
@@ -60,12 +61,12 @@ function BibleConsole() {
       <LiveControl live={live} translations={translations} />
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-5">
-          <PreparedList translations={translations} defaultCode={defaultCode} onLoad={setDraft} date={date} setDate={setDate} tick={preparedTick} />
-          <SlideLibrary translations={translations} defaultCode={defaultCode} onLoad={setDraft} date={date} tick={libraryTick} onPrepared={bumpPrepared} />
+          <PreparedList translations={translations} defaultCode={defaultCode} onLoad={setDraft} date={date} setDate={setDate} time={time} setTime={setTime} tick={preparedTick} />
+          <SlideLibrary translations={translations} defaultCode={defaultCode} onLoad={setDraft} date={date} time={time} tick={libraryTick} onPrepared={bumpPrepared} />
         </div>
         <div className="lg:col-span-7">
           <Composer translations={translations} defaultCode={defaultCode} draft={draft} setDraft={setDraft}
-            serviceDate={date} onPrepared={bumpPrepared} onLibrary={() => setLibraryTick((t) => t + 1)} libraryTick={libraryTick}
+            serviceDate={date} serviceTime={time} onPrepared={bumpPrepared} onLibrary={() => setLibraryTick((t) => t + 1)} libraryTick={libraryTick}
             songbooksTick={songbooksTick} previewIndex={previewIndex} onSelectSlide={selectSlide} />
         </div>
       </div>

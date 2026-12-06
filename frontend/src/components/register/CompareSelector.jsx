@@ -14,17 +14,18 @@ const Choice = ({ active, onClick, children, testid }) => (
 );
 
 // Choose which earlier service the "previous" values come from.
-export const CompareSelector = ({ date, services, mode, setMode, compareDate, setCompareDate }) => {
-  const earlier = services.filter((s) => s.service_date < date);
+// compareDate is "YYYY-MM-DD|AM" (date and service time together).
+export const CompareSelector = ({ date, time, services, mode, setMode, compareDate, setCompareDate }) => {
+  const earlier = services.filter((s) => `${s.service_date}|${s.service_time}` < `${date}|${time}`);
   return (
     <div data-testid="compare-selector">
       <span className="label-caps">Compare with</span>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Choice active={mode === "auto"} onClick={() => setMode("auto")} testid="compare-auto-btn">
-          7 days earlier · {date ? formatDate(minusSeven(date)) : "—"}
+          7 days earlier · {date ? `${formatDate(minusSeven(date))} ${time}` : "—"}
         </Choice>
         <Choice active={mode === "custom"} onClick={() => setMode("custom")} testid="compare-custom-btn">
-          Another service date
+          Another service
         </Choice>
         {mode === "custom" && (
           <Select value={compareDate || undefined} onValueChange={setCompareDate} disabled={earlier.length === 0}>
@@ -33,8 +34,8 @@ export const CompareSelector = ({ date, services, mode, setMode, compareDate, se
             </SelectTrigger>
             <SelectContent>
               {earlier.map((s) => (
-                <SelectItem key={s.service_date} value={s.service_date} data-testid={`compare-date-option-${s.service_date}`}>
-                  {formatDate(s.service_date)} · {s.service_label || "Service"} · {formatCount(s.attendance) ?? "—"}
+                <SelectItem key={`${s.service_date}|${s.service_time}`} value={`${s.service_date}|${s.service_time}`} data-testid={`compare-date-option-${s.service_date}-${s.service_time}`}>
+                  {formatDate(s.service_date)} {s.service_time} · {s.service_label || "Service"} · {formatCount(s.attendance) ?? "—"}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -42,7 +43,7 @@ export const CompareSelector = ({ date, services, mode, setMode, compareDate, se
         )}
       </div>
       <p className="mt-1 text-xs text-slate-500">
-        {mode === "auto" ? "Shows N/A if no service was recorded exactly 7 days earlier." : "Use this when last week's service was cancelled or moved."}
+        {mode === "auto" ? "Shows N/A if no service of the same time (AM/PM) was recorded exactly 7 days earlier." : "Use this when last week's service was cancelled or moved."}
       </p>
     </div>
   );

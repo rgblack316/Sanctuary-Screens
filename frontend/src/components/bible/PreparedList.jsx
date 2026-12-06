@@ -8,6 +8,7 @@ import { bibleApi, errMsg } from "@/lib/api";
 import { KINDS, draftFromPrepared, itemDetail, kindOf, publishDraft } from "@/lib/bible";
 import { PreparedDialog } from "@/components/bible/PreparedDialog";
 import { DatePicker } from "@/components/DatePicker";
+import { ServiceTimeToggle } from "@/components/ServiceTimeToggle";
 
 const IconBtn = ({ onClick, label, testid, children, danger, disabled }) => (
   <button
@@ -24,7 +25,7 @@ const EMPTY = {
   custom: "No custom slides prepared for this date.",
 };
 
-export const PreparedList = ({ translations, defaultCode, onLoad, date, setDate, tick }) => {
+export const PreparedList = ({ translations, defaultCode, onLoad, date, setDate, time, setTime, tick }) => {
   const [items, setItems] = useState([]);
   const [dialog, setDialog] = useState(null);
   const [markedDates, setMarkedDates] = useState([]);
@@ -33,7 +34,7 @@ export const PreparedList = ({ translations, defaultCode, onLoad, date, setDate,
   const load = useCallback(async () => {
     try {
       const [{ data }, { data: d }] = await Promise.all([
-        bibleApi.get("/bible/prepared", { params: { service_date: date } }),
+        bibleApi.get("/bible/prepared", { params: { service_date: date, service_time: time } }),
         bibleApi.get("/bible/prepared-dates"),
       ]);
       setItems(data.items);
@@ -41,7 +42,7 @@ export const PreparedList = ({ translations, defaultCode, onLoad, date, setDate,
     } catch (e) {
       if (e.response?.status !== 401) toast.error(errMsg(e));
     }
-  }, [date]);
+  }, [date, time]);
 
   useEffect(() => { load(); }, [load, tick]);
 
@@ -84,14 +85,20 @@ export const PreparedList = ({ translations, defaultCode, onLoad, date, setDate,
       title="Prepared for service"
       testid="prepared-panel"
       actions={
-        <Button size="sm" onClick={() => setDialog({ service_date: date, kind: tab })} data-testid="prepared-add-btn">
+        <Button size="sm" onClick={() => setDialog({ service_date: date, service_time: time, kind: tab })} data-testid="prepared-add-btn">
           <Plus size={14} /> Add
         </Button>
       }
     >
-      <div className="block">
-        <span className="label-caps">Service date</span>
-        <DatePicker value={date} onChange={setDate} testid="prepared-date" markedDates={markedDates} markLabel="Has prepared scripture" />
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="block min-w-0 flex-1">
+          <span className="label-caps">Service date</span>
+          <DatePicker value={date} onChange={setDate} testid="prepared-date" markedDates={markedDates} markLabel="Has prepared scripture" />
+        </div>
+        <div>
+          <span className="label-caps block pb-2">Service</span>
+          <ServiceTimeToggle value={time} onChange={setTime} testid="prepared-time" />
+        </div>
       </div>
 
       <Tabs value={tab} onValueChange={setTab} className="mt-4">
